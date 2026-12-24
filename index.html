@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Creatures of Myth &amp; Magic — 3D A5 Booklet Preview</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-top: #e9e4da;
+      --bg-bot: #d3cbbd;
+      --panel: rgba(252, 250, 246, 0.86);
+      --panel-border: rgba(58, 48, 38, 0.14);
+      --text: #221d18;
+      --muted: #655b51;
+      --accent: #2c4a3e;
+      --accent-hover: #1f362d;
+      --badge-bg: rgba(44, 74, 62, 0.11);
+      --shadow: 0 12px 36px rgba(28, 22, 16, 0.14);
+    }
+
+    body.theme-studio {
+      --bg-top: #eef1f5;
+      --bg-bot: #d8dee7;
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-border: rgba(25, 36, 52, 0.12);
+      --text: #18202c;
+      --muted: #586578;
+      --accent: #1e4268;
+      --accent-hover: #16324f;
+      --badge-bg: rgba(30, 66, 104, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .title-card {
+      padding: 10px 14px;
+      max-width: min(440px, 65vw);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .title-card h1 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--badge-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .spread-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .spread-meta strong { color: var(--text); font-weight: 600; }
+
+    .actions-card {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button, select {
+      font: inherit;
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.08s ease, border-color 0.14s ease;
+    }
+    button:hover, select:hover {
+      background: #ffffff;
+      border-color: rgba(0, 0, 0, 0.24);
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.38; cursor: default; transform: none; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.active {
+      background: var(--badge-bg);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Sheet inspector panel (top-right under actions) */
+    .inspector {
+      position: fixed;
+      top: 68px;
+      right: 14px;
+      width: 242px;
+      padding: 11px 13px;
+      z-index: 10;
+      font-size: 11.5px;
+      line-height: 1.42;
+    }
+    .inspector.hidden { display: none; }
+    .inspector h2 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .insp-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--panel-border);
+    }
+    .insp-row:last-child { border-bottom: none; }
+    .insp-row span:first-child { color: var(--muted); }
+    .insp-row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .insp-note {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--badge-bg);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    /* Bottom control dock */
+    .dock {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      max-width: calc(100vw - 24px);
+      z-index: 10;
+      flex-wrap: nowrap;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 140px;
+      width: clamp(140px, 28vw, 310px);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .page-counter {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 68px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    select#jump-select {
+      max-width: 190px;
+      text-overflow: ellipsis;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.5s ease;
+      white-space: nowrap;
+      z-index: 9;
+    }
+    .hint.fade { opacity: 0; }
+
+    /* Loading overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+      z-index: 50;
+      transition: opacity 0.35s ease;
+    }
+    #loader.done { opacity: 0; pointer-events: none; }
+    .loader-title { font-size: 16px; font-weight: 700; }
+    .loader-sub { font-size: 12.5px; color: var(--muted); }
+    .loader-bar {
+      width: 220px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+    .loader-fill {
+      height: 100%;
+      width: 8%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    @media (max-width: 760px) {
+      .topbar { flex-direction: column; align-items: stretch; }
+      .title-card { max-width: 100%; }
+      .actions-card { justify-content: flex-start; }
+      .inspector { top: auto; bottom: 78px; right: 12px; left: 12px; width: auto; }
+      select#jump-select { display: none; }
+      .hint { display: none; }
+      .dock { padding: 7px 9px; gap: 6px; }
+      .slider-wrap { min-width: 96px; }
+      .page-counter { min-width: 56px; font-size: 11px; }
+      button { padding: 6px 8px; font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-title">Creatures of Myth &amp; Magic</div>
+    <div class="loader-sub" id="loader-text">Loading 3D A5 saddle-stitched booklet…</div>
+    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+  </div>
+
+  <div id="canvas-wrap"></div>
+
+  <div class="topbar">
+    <div class="card title-card">
+      <div class="title-row">
+        <h1>Creatures of Myth &amp; Magic</h1>
+        <span class="pill">A5 · 64p · 16 sheets</span>
+      </div>
+      <div class="spread-meta" id="spread-meta">Loading…</div>
+    </div>
+
+    <div class="card actions-card">
+      <button id="btn-cam-read" class="active" title="Reading angle">Read</button>
+      <button id="btn-cam-top" title="Top-down flat view">Top</button>
+      <button id="btn-cam-spine" title="Inspect saddle-stitch spine &amp; staples">Spine</button>
+      <button id="btn-cam-hero" title="3D hero angle">3D</button>
+      <button id="btn-auto" title="Auto-flip tour">Auto</button>
+      <button id="btn-inspector" class="active" title="Toggle print sheet inspector">Sheet Info</button>
+      <button id="btn-theme" title="Switch desk / studio lighting">Studio</button>
+    </div>
+  </div>
+
+  <div class="card inspector" id="inspector">
+    <h2>Print Sheet Inspector</h2>
+    <div id="insp-body"></div>
+  </div>
+
+  <div class="hint" id="hint">Click left/right page to flip · Drag outside to orbit 3D · Scroll to zoom · Arrow keys</div>
+
+  <div class="card dock">
+    <button id="btn-first" title="Front cover (Home)">⟪</button>
+    <button id="btn-prev" title="Previous spread (←)">← Prev</button>
+    <div class="slider-wrap">
+      <input type="range" id="spread-slider" min="0" max="32" step="1" value="0" aria-label="Book spread" />
+    </div>
+    <div class="page-counter" id="page-counter">Cover</div>
+    <button id="btn-next" class="primary" title="Next spread (→ / Space)">Next →</button>
+    <button id="btn-last" title="Back cover (End)">⟫</button>
+    <select id="jump-select" aria-label="Jump to section or spread"></select>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/OrbitControls.js';
+
+    // --- Exact 64-page A5 saddle-stitched booklet layout ---
+    const TOTAL_PAGES = 64;
+    const NUM_LEAVES = TOTAL_PAGES / 2; // 32 physical half-sheet leaves (16 folded A4 sheets)
+    const NUM_SHEETS = TOTAL_PAGES / 4; // 16 folded A4 sheets
+
+    // Exact source label for every page p01..p64
+    const PAGE_LABELS = [
+      null,
+      '1.png — Front Cover',
+      '2.png — Fantasy Character (1/2)',
+      '3.png — Draw Character Frame (2/2)',
+      'Blank — Chapter break before Dragons',
+      'Dragon1.png — Dragon Cover',
+      'Dragon2.png — Dragon Facts (1/2)',
+      'Dragon3.png — Dragon Facts (2/2)',
+      'Dragon4.png — Marshmallow Path',
+      'Dragon5.png — How to Draw a Dragon',
+      'Dragon6.png — Dragon Gold Math',
+      'Dragon7.png — Dragon Dot-to-Dot',
+      'Dragon8.png — Basilisk Maze',
+      'Elf1.png — Elf Cover',
+      'Elf2.png — Elf Comparison (1/2)',
+      'Elf3.png — Real Elf? (2/2)',
+      'Elf4.png — Elvish Decoder Riddle',
+      'Fairy.png — Fairy Cover',
+      'Fairy2.png — Fairy Jar (1/2)',
+      'Fairy3.png — Pixie Jar (2/2)',
+      'Fairy4.png — Fairy in a Can Puzzle',
+      'Fairy5.png — Sprite Crossing Riddle',
+      'Fariy6.png — Optical Illusions (1/2)',
+      'Fairy7.png — Optical Illusions (2/2)',
+      'Blank — Chapter break before Gnomes',
+      'Gnome1.png — Gnome Cover',
+      'Gnome2.png — Gnome Comic (1/2)',
+      'Gnome3.png — Gnome Comic (2/2)',
+      'Gnome4.png — Hangin’ with Gnomies',
+      'Griffin1.png — Griffin Cover',
+      'Griffin2.png — Griffin Facts',
+      'Blank — Before center spread',
+      'Griffin4.png — Monster Parts (1/2)',
+      'Grffin3.png — Monster Grid (2/2)',
+      'Kraken1.png — Kraken Cover',
+      'Kraken2.png — Kraken Word Search',
+      'Krakin3.png — Whirlpool Maze',
+      'Kraken4.png — Kraken Attack',
+      'Leap1.png — Leprechaun Facts',
+      'Leap2.png — Leprechaun Math',
+      'Leap3.png — Creature Chart (1/2)',
+      'Leap4.png — Help Wanted (2/2)',
+      'Mermaid1.png — Mermaid Cover',
+      'Mermaid2.png — Mermaid Facts',
+      'Mermaid3.png — Under the Sea Draw',
+      'Mermaid4.png — Harpy & Siren Facts',
+      'Phoenix1.png — Phoenix Cover',
+      'Phoenix2.png — Phoenix Facts',
+      'Blank — Chapter break before Trolls',
+      'Troll1.png — Troll Cover',
+      'Troll2.png — Troll Riddles (1/2)',
+      'Troll3.png — Troll Riddles (2/2)',
+      'Troll4.png — Swamp Drawing Prompt',
+      'Unicorn1.png — Unicorn Cover',
+      'Unicorn2.png — Unicorn Facts (1/2)',
+      'Unicorn3.png — Unicorn Facts (2/2)',
+      'Unicorn4.png — Believe in Unicorns',
+      'Unicorn5.png — Unicorn Maze',
+      'Werewolf1.png — Werewolf Cover',
+      'Werewolf2.png — Werewolf Facts',
+      'ZEnd1.png — Yearbook Names (1/2)',
+      'ZEnd2.png — Yearbook Portraits (2/2)',
+      'ZEnd3.png — Forest Seek & Find (1/2)',
+      'ZEnd4.png — Forest Seek & Find (2/2)',
+      'ZEnd5.png — Quest Certificate (Back Cover)',
+    ];
+
+    const BLANK_PAGES = new Set([4, 24, 31, 48]);
+
+    // All 12 two-page spreads (mapped to spread index K = evenPage / 2)
+    const TWO_PAGE_SPREADS = new Map([
+      [1, 'Spread 1/12 · Character Creator'],
+      [3, 'Spread 2/12 · Dragon Facts'],
+      [7, 'Spread 3/12 · Elves'],
+      [9, 'Spread 4/12 · Fairy vs Pixie'],
+      [11, 'Spread 5/12 · Optical Illusions'],
+      [13, 'Spread 6/12 · Gnome Comic'],
+      [16, 'CENTERFOLD · Spread 7/12 · Mix-Up Monster'],
+      [20, 'Spread 8/12 · Leprechaun Chart'],
+      [25, 'Spread 9/12 · Troll Riddles'],
+      [27, 'Spread 10/12 · Unicorn Facts'],
+      [30, 'Spread 11/12 · Class Yearbook'],
+      [31, 'Spread 12/12 · Forest Seek & Find'],
+    ]);
+
+    const JUMP_TARGETS = [
+      { label: 'Cover (p1)', k: 0 },
+      { label: '★ p2–3 · Character Creator (1/2–2/2)', k: 1 },
+      { label: 'Dragons (p5) · after blank p4', k: 2 },
+      { label: '★ p6–7 · Dragon Facts (1/2–2/2)', k: 3 },
+      { label: 'Elves (p13)', k: 6 },
+      { label: '★ p14–15 · Elf Spread (1/2–2/2)', k: 7 },
+      { label: 'Fairies (p17)', k: 8 },
+      { label: '★ p18–19 · Fairy vs Pixie (1/2–2/2)', k: 9 },
+      { label: '★ p22–23 · Optical Illusions (1/2–2/2)', k: 11 },
+      { label: 'Gnomes (p25) · after blank p24', k: 12 },
+      { label: '★ p26–27 · Gnome Comic (1/2–2/2)', k: 13 },
+      { label: 'Griffins (p29)', k: 14 },
+      { label: '★ p32–33 · CENTERFOLD Monsters', k: 16 },
+      { label: 'Kraken (p34–37)', k: 17 },
+      { label: 'Leprechaun (p38–39)', k: 19 },
+      { label: '★ p40–41 · Logic Chart (1/2–2/2)', k: 20 },
+      { label: 'Mermaids (p42–45)', k: 21 },
+      { label: 'Phoenix (p46–47)', k: 23 },
+      { label: 'Trolls (p49) · after blank p48', k: 24 },
+      { label: '★ p50–51 · Troll Riddles (1/2–2/2)', k: 25 },
+      { label: 'Unicorns (p53)', k: 26 },
+      { label: '★ p54–55 · Unicorn Facts (1/2–2/2)', k: 27 },
+      { label: 'Werewolf (p58–59)', k: 29 },
+      { label: '★ p60–61 · Class Yearbook (1/2–2/2)', k: 30 },
+      { label: '★ p62–63 · Forest Seek & Find', k: 31 },
+      { label: 'Back Cover (p64)', k: 32 },
+    ];
+
+    // Map booklet page (1..64) -> physical A4 imposed sheet & side
+    function getSheetInfo(p) {
+      if (p < 1 || p > TOTAL_PAGES) return null;
+      const isFrontSide = (p % 2 === 1 && p <= TOTAL_PAGES / 2) || (p % 2 === 0 && p > TOTAL_PAGES / 2);
+      const sheet = p <= TOTAL_PAGES / 2 ? Math.ceil(p / 2) : Math.ceil((TOTAL_PAGES + 1 - p) / 2);
+      const pos = p % 2 === 0 ? 'Left' : 'Right';
+      const side = isFrontSide ? 'front' : 'back';
+      return {
+        sheet,
+        side,
+        pos,
+        file: `${String(sheet).padStart(2, '0')}_${side}.png`,
+      };
+    }
+
+    // --- 3D Dimensions (1 unit = 100 mm; A5 = 148 x 210 mm) ---
+    const PAGE_W = 1.48;
+    const PAGE_H = 2.10;
+    const SEG_X = 24;          // Smooth bend along width
+    const SEG_Z = 4;
+    const LEAF_THICK = 0.0022; // 32 leaves => ~0.070 total stack (authentic slightly lofty 16-sheet A4 booklet)
+    const LAYER_EPS = 0.00045; // Prevents front/back z-fighting inside each leaf
+    const SPINE_ARCH_H = 0.036;
+
+    // --- Renderer / Scene / Camera ---
+    const container = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#dfd9cd');
+    scene.fog = new THREE.Fog('#dfd9cd', 9, 22);
+
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.05, 40);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 8.5;
+    controls.maxPolarAngle = Math.PI * 0.485; // Keep camera above desk
+    controls.target.set(0, 0.04, 0.04);
+
+    // --- Lighting ---
+    const hemiLight = new THREE.HemisphereLight('#fffdf8', '#c2b6a1', 1.15);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight('#fff8ec', 1.35);
+    keyLight.position.set(2.4, 5.2, 2.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 14;
+    const sh = 3.1;
+    keyLight.shadow.camera.left = -sh;
+    keyLight.shadow.camera.right = sh;
+    keyLight.shadow.camera.top = sh;
+    keyLight.shadow.camera.bottom = -sh;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.015;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#dce6f5', 0.42);
+    rimLight.position.set(-3.2, 2.6, -2.2);
+    scene.add(rimLight);
+
+    // --- Procedural desk texture (warm wood grain vs clean studio mat) ---
+    function createDeskTexture(studio = false) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      if (studio) {
+        ctx.fillStyle = '#dfe5ee';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 4500; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const a = Math.random() * 0.03;
+          ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(80,95,120,${a})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      } else {
+        ctx.fillStyle = '#d4c9b6';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y++) {
+          const wave = Math.sin(y * 0.08) * 6 + Math.sin(y * 0.023) * 10;
+          const alpha = 0.035 + 0.025 * Math.sin(y * 0.19 + wave * 0.1);
+          ctx.fillStyle = y % 2 === 0 ? `rgba(128,104,76,${alpha})` : `rgba(245,238,225,${alpha * 0.7})`;
+          ctx.fillRect(0, y, 512, 1.5);
+        }
+        for (let i = 0; i < 3500; i++) {
+          ctx.fillStyle = `rgba(92,74,52,${Math.random() * 0.025})`;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 14 + Math.random() * 32, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 5);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const deskTexWarm = createDeskTexture(false);
+    const deskTexStudio = createDeskTexture(true);
+
+    const deskMat = new THREE.MeshStandardMaterial({
+      map: deskTexWarm,
+      roughness: 0.88,
+      metalness: 0.0,
+    });
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), deskMat);
+    desk.rotation.x = -Math.PI / 2;
+    desk.position.y = -0.002;
+    desk.receiveShadow = true;
+    scene.add(desk);
+
+    // Subtle soft contact shadow pad directly beneath book
+    const contactCanvas = document.createElement('canvas');
+    contactCanvas.width = 256;
+    contactCanvas.height = 256;
+    const cctx = contactCanvas.getContext('2d');
+    const grad = cctx.createRadialGradient(128, 128, 22, 128, 128, 124);
+    grad.addColorStop(0, 'rgba(30, 24, 16, 0.28)');
+    grad.addColorStop(0.7, 'rgba(30, 24, 16, 0.12)');
+    grad.addColorStop(1, 'rgba(30, 24, 16, 0)');
+    cctx.fillStyle = grad;
+    cctx.fillRect(0, 0, 256, 256);
+    const shadowPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 2.9),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contactCanvas), transparent: true, depthWrite: false })
+    );
+    shadowPad.rotation.x = -Math.PI / 2;
+    shadowPad.position.y = -0.0005;
+    scene.add(shadowPad);
+
+    // Subtle paper grain roughness map (matte uncoated 90 gsm coloring book paper)
+    function createPaperEdgeColor() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f5f1e8';
+      ctx.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 64; i += 2) {
+        ctx.fillStyle = i % 4 === 0 ? 'rgba(130,118,98,0.12)' : 'rgba(255,255,255,0.2)';
+        ctx.fillRect(0, i, 64, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Blank warm uncoated matte white texture for blank pages & loading placeholders
+    function createBlankTex(isLoading = false) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 364;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf8f2';
+      ctx.fillRect(0, 0, 256, 364);
+      if (isLoading) {
+        ctx.fillStyle = '#d8d2c6';
+        ctx.fillRect(58, 174, 140, 6);
+        ctx.fillRect(78, 190, 100, 5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const blankTex = createBlankTex(false);
+    const loadingTex = createBlankTex(true);
+
+    // Subtle spine crease shadow overlay blended onto inner edge of each page via vertex colors!
+    // Leaves hinge at x=0; vertices close to spine darken slightly when resting in book
+    const bookGroup = new THREE.Group();
+    scene.add(bookGroup);
+
+    // Metallic wire staples at the saddle-stitch fold!
+    const stapleMat = new THREE.MeshStandardMaterial({
+      color: '#cfd5dc',
+      metalness: 0.92,
+      roughness: 0.22,
+    });
+    const staplePositionsZ = [-0.52, 0.52];
+    const outerStaples = [];
+    const innerStaples = [];
+
+    for (const sz of staplePositionsZ) {
+      // Inner staple legs visible on centerfold (p32 | p33)
+      const inGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.24, 10);
+      inGeo.rotateX(Math.PI / 2);
+      const inMesh = new THREE.Mesh(inGeo, stapleMat);
+      inMesh.position.set(0, 16 * LEAF_THICK + 0.006, sz);
+      bookGroup.add(inMesh);
+      innerStaples.push(inMesh);
+
+      // Outer staple crown along the back of the spine fold (visible when orbiting to Spine!)
+      const outGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.24, 10);
+      outGeo.rotateX(Math.PI / 2);
+      const outMesh = new THREE.Mesh(outGeo, stapleMat);
+      outMesh.position.set(0, -0.003, sz);
+      bookGroup.add(outMesh);
+      outerStaples.push(outMesh);
+    }
+
+    // Soft rounded spine fold bridge (hugs folded edge cleanly without protruding)
+    const spineBridgeGeo = new THREE.CylinderGeometry(0.022, 0.022, PAGE_H, 12, 1, false, Math.PI * 0.5, Math.PI);
+    spineBridgeGeo.rotateX(Math.PI / 2);
+    const spineBridgeMat = new THREE.MeshStandardMaterial({
+      color: '#f2ede3',
+      map: createPaperEdgeColor(),
+      roughness: 0.94,
+      metalness: 0.0,
+    });
+    const spineBridge = new THREE.Mesh(spineBridgeGeo, spineBridgeMat);
+    spineBridge.position.set(0, 0.012, 0);
+    spineBridge.castShadow = true;
+    spineBridge.receiveShadow = true;
+    bookGroup.add(spineBridge);
+
+    // Subtle thin side edge strips for closed/open stacks so the 16 folded sheets read with thickness
+    const edgeMat = new THREE.MeshStandardMaterial({
+      map: createPaperEdgeColor(),
+      color: '#eee8dc',
+      roughness: 0.96,
+      metalness: 0.0,
+    });
+    const edgeGeomR = new THREE.BoxGeometry(0.002, 1, PAGE_H);
+    const rightForeEdge = new THREE.Mesh(edgeGeomR, edgeMat);
+    const leftForeEdge = new THREE.Mesh(edgeGeomR, edgeMat);
+    rightForeEdge.castShadow = true;
+    leftForeEdge.castShadow = true;
+    bookGroup.add(rightForeEdge, leftForeEdge);
+
+    // --- Texture loader with lazy prioritized loading ---
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const texLoader = new THREE.TextureLoader();
+    const pageTextures = new Array(TOTAL_PAGES + 1).fill(null);
+    const pageLoading = new Array(TOTAL_PAGES + 1).fill(false);
+
+    // Create leaf geometry builder (front: +Y normal, back: -Y normal, u mirrored properly so text reads left->right on both!)
+    function makeLeafGeometry(isBack) {
+      const cols = SEG_X + 1;
+      const rows = SEG_Z + 1;
+      const count = cols * rows;
+      const positions = new Float32Array(count * 3);
+      const normals = new Float32Array(count * 3);
+      const uvs = new Float32Array(count * 2);
+      const colors = new Float32Array(count * 3);
+      const indices = [];
+
+      for (let rz = 0; rz < rows; rz++) {
+        const v = rz / SEG_Z; // 0 bottom (+Z), 1 top (-Z)
+        for (let cx = 0; cx < cols; cx++) {
+          const uRaw = cx / SEG_X; // 0 spine, 1 fore-edge
+          const idx = rz * cols + cx;
+          positions[idx * 3] = uRaw * PAGE_W;
+          positions[idx * 3 + 1] = 0;
+          positions[idx * 3 + 2] = (0.5 - v) * PAGE_H;
+          normals[idx * 3] = 0;
+          normals[idx * 3 + 1] = isBack ? -1 : 1;
+          normals[idx * 3 + 2] = 0;
+          // On back face (viewed after flipping 180° over Z to -X side), spine (uRaw=0) is the RIGHT edge (u=1)
+          uvs[idx * 2] = isBack ? 1.0 - uRaw : uRaw;
+          uvs[idx * 2 + 1] = v;
+          colors[idx * 3] = 1;
+          colors[idx * 3 + 1] = 1;
+          colors[idx * 3 + 2] = 1;
+        }
+      }
+
+      for (let rz = 0; rz < SEG_Z; rz++) {
+        for (let cx = 0; cx < SEG_X; cx++) {
+          const a = rz * cols + cx;
+          const b = a + 1;
+          const c = a + cols;
+          const d = c + 1;
+          if (!isBack) {
+            // CCW viewed from +Y (normal +Y)
+            indices.push(a, b, d, a, d, c);
+          } else {
+            // CCW viewed from -Y (normal -Y)
+            indices.push(a, d, b, a, c, d);
+          }
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    // Build all 32 double-sided curved leaves
+    const leaves = [];
+    for (let i = 0; i < NUM_LEAVES; i++) {
+      const frontPage = i * 2 + 1; // odd: 1, 3, ..., 63
+      const backPage = i * 2 + 2;  // even: 2, 4, ..., 64
+
+      const frontGeo = makeLeafGeometry(false);
+      const backGeo = makeLeafGeometry(true);
+
+      const isCoverLeaf = (i === 0 || i === NUM_LEAVES - 1);
+      const baseColor = isCoverLeaf ? '#fbf9f4' : '#faf8f2';
+      const roughness = isCoverLeaf ? 0.86 : 0.94;
+
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: BLANK_PAGES.has(frontPage) ? blankTex : loadingTex,
+        color: baseColor,
+        vertexColors: true,
+        roughness,
+        metalness: 0.0,
+        side: THREE.FrontSide,
+      });
+      const backMat = new THREE.MeshStandardMaterial({
+        map: BLANK_PAGES.has(backPage) ? blankTex : loadingTex,
+        color: baseColor,
+        vertexColors: true,
+        roughness,
+        metalness: 0.0,
+        side: THREE.FrontSide,
+      });
+
+      const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+      const backMesh = new THREE.Mesh(backGeo, backMat);
+      frontMesh.castShadow = true;
+      frontMesh.receiveShadow = true;
+      backMesh.castShadow = true;
+      backMesh.receiveShadow = true;
+      frontMesh.userData = { leafIndex: i, side: 'front', pageNum: frontPage };
+      backMesh.userData = { leafIndex: i, side: 'back', pageNum: backPage };
+
+      bookGroup.add(frontMesh);
+      bookGroup.add(backMesh);
+
+      leaves.push({
+        index: i,
+        frontPage,
+        backPage,
+        frontGeo,
+        backGeo,
+        frontMat,
+        backMat,
+        frontMesh,
+        backMesh,
+        turn: 0,       // 0 = flat on right stack, 1 = flat on left stack
+        lastTurn: -1,  // Cache to avoid redundant vertex updates
+      });
+    }
+
+    function applyTextureToPage(pnum, tex) {
+      const leaf = leaves[Math.floor((pnum - 1) / 2)];
+      if (!leaf) return;
+      if (pnum % 2 === 1) {
+        leaf.frontMat.map = tex;
+        leaf.frontMat.needsUpdate = true;
+      } else {
+        leaf.backMat.map = tex;
+        leaf.backMat.needsUpdate = true;
+      }
+    }
+
+    let firstLoadedCount = 0;
+    const priorityInitial = [1, 2, 3, 62, 63, 64];
+
+    function loadPage(pnum, onDone) {
+      if (pnum < 1 || pnum > TOTAL_PAGES) { if (onDone) onDone(); return; }
+      if (BLANK_PAGES.has(pnum)) {
+        pageTextures[pnum] = blankTex;
+        applyTextureToPage(pnum, blankTex);
+        if (onDone) onDone();
+        return;
+      }
+      if (pageTextures[pnum] || pageLoading[pnum]) { if (onDone) onDone(); return; }
+      pageLoading[pnum] = true;
+      const url = `./pages/p${String(pnum).padStart(2, '0')}.webp`;
+      texLoader.load(
+        url,
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = maxAniso;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.generateMipmaps = true;
+          pageTextures[pnum] = tex;
+          pageLoading[pnum] = false;
+          applyTextureToPage(pnum, tex);
+          if (onDone) onDone();
+        },
+        undefined,
+        () => {
+          pageLoading[pnum] = false;
+          if (onDone) onDone();
+        }
+      );
+    }
+
+    function preloadAround(k) {
+      const centerP = k * 2;
+      for (let d = -6; d <= 8; d++) {
+        loadPage(centerP + d);
+      }
+    }
+
+    function loadAllInBackground() {
+      let idx = 1;
+      function pump() {
+        let dispatched = 0;
+        while (idx <= TOTAL_PAGES && dispatched < 3) {
+          if (!pageTextures[idx] && !pageLoading[idx]) {
+            loadPage(idx);
+            dispatched++;
+          }
+          idx++;
+        }
+        if (idx <= TOTAL_PAGES) setTimeout(pump, 110);
+      }
+      pump();
+    }
+
+    // --- Curved leaf deformation (exact smooth saddle-stitch turn & natural arch) ---
+    function updateLeafGeometry(leaf, spreadProgress) {
+      const t = leaf.turn;
+      const i = leaf.index;
+      // Stack height on right vs left
+      const yRight = (NUM_LEAVES - 1 - i) * LEAF_THICK;
+      const yLeft = i * LEAF_THICK;
+      // When book is nearly closed (spreadProgress close to 0 or 32), flatten the spine arch so covers rest flat
+      const openFactor = Math.min(1, Math.min(spreadProgress, NUM_LEAVES - spreadProgress) * 1.4);
+      const liftArc = Math.sin(t * Math.PI);
+      const baseY = yRight * (1 - t) + yLeft * t + liftArc * 0.085;
+
+      // Relative closeness to top of stack (controls natural spine arch & crease shadow)
+      const rightDepth = Math.max(0, (spreadProgress < NUM_LEAVES ? i - spreadProgress : 0));
+      const leftDepth = Math.max(0, spreadProgress - 1 - i);
+      const stackArchScale = (t < 0.5)
+        ? openFactor * (0.42 + 0.58 * Math.exp(-rightDepth * 0.14))
+        : openFactor * (0.42 + 0.58 * Math.exp(-leftDepth * 0.14));
+
+      // Angle curve: inner edge leads, outer edge curls gently behind during turn
+      const curlAmp = 0.56 * liftArc;
+      const baseAngle = t * Math.PI;
+      const archAmp = SPINE_ARCH_H * stackArchScale * (1 - liftArc * 0.55);
+
+      // Spine hinge slightly offsets vertically when open vs closed to sit over the folded stack
+      const spineCenterX = 0;
+
+      // Sample curve along x = 0..PAGE_W
+      const ptsX = new Float32Array(SEG_X + 1);
+      const ptsY = new Float32Array(SEG_X + 1);
+      const nrmX = new Float32Array(SEG_X + 1);
+      const nrmY = new Float32Array(SEG_X + 1);
+      const shade = new Float32Array(SEG_X + 1);
+
+      const dr = PAGE_W / SEG_X;
+      let cx = spineCenterX;
+      let cy = baseY;
+      ptsX[0] = cx;
+      ptsY[0] = cy;
+
+      for (let s = 1; s <= SEG_X; s++) {
+        const u = (s - 0.5) / SEG_X;
+        // Local slope angle along page width
+        const lag = curlAmp * Math.pow(u, 0.82);
+        const theta = baseAngle - lag * Math.sin(u * Math.PI * 0.88);
+        // Subtle open-book arch that peaks near u ~ 0.16 and eases back down near fore-edge
+        const archWave = Math.cos(u * Math.PI * 2.0) * 0.55 * (1 - u) * archAmp * 6.0;
+        const dx = Math.cos(theta) * dr;
+        const dy = Math.sin(theta) * dr + archWave * dr * (t < 0.5 ? 1 : -1) * (1 - liftArc);
+        cx += dx;
+        cy += dy;
+        ptsX[s] = cx;
+        ptsY[s] = Math.max(0.0, cy);
+      }
+
+      // Compute smooth normals & gutter shading along the profile
+      for (let s = 0; s <= SEG_X; s++) {
+        const s0 = Math.max(0, s - 1);
+        const s1 = Math.min(SEG_X, s + 1);
+        const tx = ptsX[s1] - ptsX[s0];
+        const ty = ptsY[s1] - ptsY[s0];
+        const len = Math.hypot(tx, ty) || 1;
+        // Front normal rotates +90° from tangent (tx, ty) -> (-ty, tx)
+        nrmX[s] = -ty / len;
+        nrmY[s] = tx / len;
+
+        const u = s / SEG_X;
+        // Realistic soft gutter ambient occlusion right near the spine fold (reduced on centerfold!)
+        const isCenter = (i === 15 || i === 16);
+        const gutterStrength = (isCenter ? 0.08 : 0.17) * openFactor * (1 - liftArc * 0.65);
+        const ao = 1.0 - gutterStrength * Math.exp(-u * 10.5);
+        shade[s] = ao;
+      }
+
+      // Write front & back vertex buffers (offset slightly along normal to eliminate z-fighting)
+      const cols = SEG_X + 1;
+      for (const isBack of [false, true]) {
+        const geo = isBack ? leaf.backGeo : leaf.frontGeo;
+        const pos = geo.attributes.position.array;
+        const nrm = geo.attributes.normal.array;
+        const col = geo.attributes.color.array;
+        const sign = isBack ? -1 : 1;
+        for (let rz = 0; rz <= SEG_Z; rz++) {
+          for (let s = 0; s <= SEG_X; s++) {
+            const idx = (rz * cols + s) * 3;
+            const nx = nrmX[s] * sign;
+            const ny = nrmY[s] * sign;
+            pos[idx] = ptsX[s] + nrmX[s] * sign * LAYER_EPS;
+            pos[idx + 1] = ptsY[s] + nrmY[s] * sign * LAYER_EPS;
+            // z stays constant!
+            nrm[idx] = nx;
+            nrm[idx + 1] = ny;
+            nrm[idx + 2] = 0;
+            const shv = shade[s];
+            col[idx] = shv;
+            col[idx + 1] = shv * 0.996;
+            col[idx + 2] = shv * 0.985;
+          }
+        }
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.normal.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+      }
+      leaf.lastTurn = t;
+    }
+
+    // --- State & Smooth Flip Animation ---
+    let currentK = 0;      // Target spread index (0 = closed front, 1..31 = open spread, 32 = closed back)
+    let smoothK = 0;       // Smoothly interpolated global progress for buttery page-by-page cascade
+    let autoPlay = false;
+    let autoTimer = 0;
+
+    // Camera animation preset controller
+    let camGoalPos = null;
+    let camGoalTarget = null;
+
+    const CAM_PRESETS = {
+      read:  { pos: [0.0, 4.65, 2.22], target: [0.0, 0.04, 0.04] },
+      top:   { pos: [0.0, 4.95, 0.02], target: [0.0, 0.04, 0.02] },
+      spine: { pos: [0.0, 0.85, 3.45], target: [0.0, 0.03, 0.0] },
+      hero:  { pos: [-1.95, 2.45, 3.15], target: [0.0, 0.05, 0.02] },
+    };
+
+    function setCameraPreset(name, instant = false) {
+      const p = CAM_PRESETS[name];
+      if (!p) return;
+      document.querySelectorAll('[id^="btn-cam-"]').forEach((b) => b.classList.remove('active'));
+      const btn = document.getElementById(`btn-cam-${name}`);
+      if (btn) btn.classList.add('active');
+      if (instant) {
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        camGoalPos = null;
+        camGoalTarget = null;
+      } else {
+        camGoalPos = new THREE.Vector3(...p.pos);
+        camGoalTarget = new THREE.Vector3(...p.target);
+      }
+    }
+
+    controls.addEventListener('start', () => {
+      camGoalPos = null;
+      camGoalTarget = null;
+    });
+
+    // --- UI elements ---
+    const spreadMetaEl = document.getElementById('spread-meta');
+    const inspBodyEl = document.getElementById('insp-body');
+    const pageCounterEl = document.getElementById('page-counter');
+    const sliderEl = document.getElementById('spread-slider');
+    const jumpEl = document.getElementById('jump-select');
+    const btnFirst = document.getElementById('btn-first');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnLast = document.getElementById('btn-last');
+    const btnAuto = document.getElementById('btn-auto');
+    const btnInspector = document.getElementById('btn-inspector');
+    const inspectorEl = document.getElementById('inspector');
+    const btnTheme = document.getElementById('btn-theme');
+    const hintEl = document.getElementById('hint');
+
+    for (const item of JUMP_TARGETS) {
+      const opt = document.createElement('option');
+      opt.value = String(item.k);
+      opt.textContent = item.label;
+      jumpEl.appendChild(opt);
+    }
+
+    function updateHUD() {
+      sliderEl.value = String(currentK);
+      btnFirst.disabled = currentK <= 0;
+      btnPrev.disabled = currentK <= 0;
+      btnNext.disabled = currentK >= NUM_LEAVES;
+      btnLast.disabled = currentK >= NUM_LEAVES;
+
+      if (currentK === 0) {
+        pageCounterEl.textContent = 'Cover (p1)';
+        spreadMetaEl.innerHTML = '<strong>Front Cover</strong> · 1.png (p1)';
+        const s1 = getSheetInfo(1);
+        inspBodyEl.innerHTML = `
+          <div class="insp-row"><span>Visible</span><code>p01 (Front Cover)</code></div>
+          <div class="insp-row"><span>A4 sheet</span><code>${s1.file} (${s1.pos})</code></div>
+          <div class="insp-row"><span>Behind cover</span><code>p02 (01_back, Left)</code></div>
+          <div class="insp-row"><span>Total book</span><code>64p · 16 A4 sheets</code></div>
+          <div class="insp-note">Click the right page or press Next → to open the booklet.</div>
+        `;
+      } else if (currentK === NUM_LEAVES) {
+        pageCounterEl.textContent = 'Back (p64)';
+        spreadMetaEl.innerHTML = '<strong>Back Cover</strong> · ZEnd5.png (p64)';
+        const s64 = getSheetInfo(64);
+        inspBodyEl.innerHTML = `
+          <div class="insp-row"><span>Visible</span><code>p64 (Back Cover)</code></div>
+          <div class="insp-row"><span>A4 sheet</span><code>${s64.file} (${s64.pos})</code></div>
+          <div class="insp-row"><span>Behind cover</span><code>p63 (01_back, Right)</code></div>
+          <div class="insp-row"><span>Note</span><code>Says “check answers”</code></div>
+          <div class="insp-note">Same outermost sheet (01_front) as the front cover!</div>
+        `;
+      } else {
+        const lp = currentK * 2;
+        const rp = currentK * 2 + 1;
+        const sL = getSheetInfo(lp);
+        const sR = getSheetInfo(rp);
+        const badge = TWO_PAGE_SPREADS.get(currentK);
+        pageCounterEl.textContent = `p${lp}–${rp}`;
+        spreadMetaEl.innerHTML = badge
+          ? `<strong>${badge}</strong><br/>L: ${PAGE_LABELS[lp]} · R: ${PAGE_LABELS[rp]}`
+          : `L: ${PAGE_LABELS[lp]} · R: ${PAGE_LABELS[rp]}`;
+        inspBodyEl.innerHTML = `
+          <div class="insp-row"><span>Left (p${String(lp).padStart(2, '0')})</span><code>${sL.file}</code></div>
+          <div class="insp-row"><span>Right (p${String(rp).padStart(2, '0')})</span><code>${sR.file}</code></div>
+          <div class="insp-row"><span>Spread</span><code>${currentK} / 31</code></div>
+          <div class="insp-row"><span>Left file</span><code>${PAGE_LABELS[lp].split(' — ')[0]}</code></div>
+          <div class="insp-row"><span>Right file</span><code>${PAGE_LABELS[rp].split(' — ')[0]}</code></div>
+          ${badge ? `<div class="insp-note">✓ ${badge}${currentK === 16 ? ' — Staples sit right on this crease!' : ''}</div>` : ''}
+        `;
+      }
+
+      // Sync jump dropdown to nearest entry <= currentK
+      let best = 0;
+      for (const t of JUMP_TARGETS) {
+        if (t.k <= currentK) best = t.k;
+      }
+      jumpEl.value = String(best);
+    }
+
+    function goToSpread(k) {
+      currentK = Math.max(0, Math.min(NUM_LEAVES, Math.round(k)));
+      preloadAround(currentK);
+      updateHUD();
+    }
+
+    // --- Pointer click detection (click left/right page to flip, drag anywhere to orbit) ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = null;
+    let downTime = 0;
+    let hintHidden = false;
+
+    function hideHint() {
+      if (!hintHidden) {
+        hintHidden = true;
+        hintEl.classList.add('fade');
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+      downTime = performance.now();
+      hideHint();
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!downPos) return;
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      const dt = performance.now() - downTime;
+      downPos = null;
+      if (dist > 7 || dt > 380) return; // Was an orbit drag, not a click
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const hits = raycaster.intersectObjects(leaves.flatMap((l) => [l.frontMesh, l.backMesh]), false);
+      if (hits.length === 0) return;
+      const hit = hits[0];
+      const localX = hit.point.x - bookGroup.position.x;
+
+      if (currentK === 0) {
+        goToSpread(1);
+      } else if (currentK === NUM_LEAVES) {
+        goToSpread(NUM_LEAVES - 1);
+      } else if (localX >= 0) {
+        goToSpread(currentK + 1);
+      } else {
+        goToSpread(currentK - 1);
+      }
+    });
+
+    // Buttons & keyboard
+    btnFirst.addEventListener('click', () => goToSpread(0));
+    btnPrev.addEventListener('click', () => goToSpread(currentK - 1));
+    btnNext.addEventListener('click', () => goToSpread(currentK + 1));
+    btnLast.addEventListener('click', () => goToSpread(NUM_LEAVES));
+    sliderEl.addEventListener('input', () => goToSpread(Number(sliderEl.value)));
+    jumpEl.addEventListener('change', () => goToSpread(Number(jumpEl.value)));
+
+    document.getElementById('btn-cam-read').addEventListener('click', () => setCameraPreset('read'));
+    document.getElementById('btn-cam-top').addEventListener('click', () => setCameraPreset('top'));
+    document.getElementById('btn-cam-spine').addEventListener('click', () => setCameraPreset('spine'));
+    document.getElementById('btn-cam-hero').addEventListener('click', () => setCameraPreset('hero'));
+
+    btnAuto.addEventListener('click', () => {
+      autoPlay = !autoPlay;
+      autoTimer = 0;
+      btnAuto.classList.toggle('active', autoPlay);
+      btnAuto.textContent = autoPlay ? 'Stop' : 'Auto';
+    });
+
+    btnInspector.addEventListener('click', () => {
+      inspectorEl.classList.toggle('hidden');
+      btnInspector.classList.toggle('active', !inspectorEl.classList.contains('hidden'));
+    });
+
+    let isStudio = false;
+    btnTheme.addEventListener('click', () => {
+      isStudio = !isStudio;
+      document.body.classList.toggle('theme-studio', isStudio);
+      btnTheme.textContent = isStudio ? 'Desk' : 'Studio';
+      const col = isStudio ? '#e2e7ef' : '#dfd9cd';
+      scene.background.set(col);
+      scene.fog.color.set(col);
+      deskMat.map = isStudio ? deskTexStudio : deskTexWarm;
+      deskMat.needsUpdate = true;
+      hemiLight.groundColor.set(isStudio ? '#b7c4d6' : '#c2b6a1');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goToSpread(currentK + 1); hideHint(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); goToSpread(currentK - 1); hideHint(); }
+      else if (e.key === 'Home') { goToSpread(0); }
+      else if (e.key === 'End') { goToSpread(NUM_LEAVES); }
+      else if (e.key === '1') setCameraPreset('read');
+      else if (e.key === '2') setCameraPreset('top');
+      else if (e.key === '3') setCameraPreset('spine');
+      else if (e.key === '4') setCameraPreset('hero');
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Expose tiny test hook for verification screenshots
+    window.__BOOK__ = {
+      setSpreadInstant(k) {
+        currentK = Math.max(0, Math.min(NUM_LEAVES, k));
+        smoothK = currentK;
+        preloadAround(currentK);
+        updateHUD();
+        updateBookFrame(0.016, true);
+      },
+      setCamera(name) { setCameraPreset(name, true); },
+      getState() { return { currentK, smoothK, loaded: pageTextures.filter(Boolean).length }; },
+      toggleInspector(show) {
+        inspectorEl.classList.toggle('hidden', !show);
+        btnInspector.classList.toggle('active', show);
+      },
+    };
+
+    // --- Per-frame animation ---
+    function updateBookFrame(dt, force = false) {
+      // Smooth global flip progress (snappier when jumping several spreads)
+      const diff = currentK - smoothK;
+      const maxRate = Math.max(1.0, Math.abs(diff) * 0.45);
+      const speed = Math.min(1, dt * (Math.abs(diff) > 2 ? 7.5 : 5.4));
+      if (Math.abs(diff) < 0.001) smoothK = currentK;
+      else smoothK += diff * speed;
+
+      // Center booklet visually on desk:
+      //  K=0  (closed front) => shift left by -PAGE_W/2 so cover centers at x=0
+      //  1..31 (open spread) => spine sits at x=0
+      //  K=32 (closed back)  => shift right by +PAGE_W/2 so back cover centers at x=0
+      let targetShiftX = 0;
+      if (smoothK < 1) targetShiftX = -(1 - smoothK) * (PAGE_W * 0.5);
+      else if (smoothK > NUM_LEAVES - 1) targetShiftX = (smoothK - (NUM_LEAVES - 1)) * (PAGE_W * 0.5);
+      bookGroup.position.x = targetShiftX;
+      shadowPad.position.x = targetShiftX * 0.15;
+
+      // Compute individual leaf turn angle smoothly staggered across cascade
+      const windowWidth = Math.max(1.0, Math.min(1.6, maxRate * 0.8));
+      let rightCount = 0;
+      let leftCount = 0;
+      for (let i = 0; i < NUM_LEAVES; i++) {
+        const leaf = leaves[i];
+        const rawT = (smoothK - i) / 1.0;
+        const clamped = Math.max(0, Math.min(1, rawT));
+        // Ease in-out cubic for silky realistic paper motion
+        const eased = clamped < 0.5
+          ? 4 * clamped * clamped * clamped
+          : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
+        leaf.turn = eased;
+        if (eased < 0.5) rightCount++;
+        else leftCount++;
+
+        if (force || Math.abs(leaf.lastTurn - eased) > 0.0005 || Math.abs(diff) > 0.001) {
+          updateLeafGeometry(leaf, smoothK);
+        }
+      }
+
+      // Fore-edge paper stack blocks (only visible thickness of resting pages)
+      const rH = Math.max(0.002, rightCount * LEAF_THICK);
+      const lH = Math.max(0.002, leftCount * LEAF_THICK);
+      rightForeEdge.visible = rightCount > 0;
+      leftForeEdge.visible = leftCount > 0;
+      rightForeEdge.scale.y = rH;
+      rightForeEdge.position.set(PAGE_W, rH * 0.5, 0);
+      leftForeEdge.scale.y = lH;
+      leftForeEdge.position.set(-PAGE_W, lH * 0.5, 0);
+
+      // Show inner staples cleanly right on the centerfold crease!
+      const centerVis = Math.max(0, 1 - Math.abs(smoothK - 16) * 1.4);
+      for (const sm of innerStaples) {
+        sm.visible = centerVis > 0.05;
+        sm.position.y = 15 * LEAF_THICK + 0.012;
+      }
+
+      // Hide curved spine bridge when looking straight onto center spread inside
+      const openEdge = Math.min(1, Math.min(smoothK, NUM_LEAVES - smoothK));
+      spineBridge.position.y = openEdge > 0.2 ? 0.002 : 0.016;
+      spineBridge.scale.set(0.62, 0.52 + (1 - openEdge) * 0.48, 1.0);
+    }
+
+    // --- Init ---
+    setCameraPreset('read', true);
+    updateHUD();
+    updateBookFrame(0.016, true);
+
+    const loaderEl = document.getElementById('loader');
+    const loaderFill = document.getElementById('loader-fill');
+    const loaderText = document.getElementById('loader-text');
+
+    priorityInitial.forEach((p) => {
+      loadPage(p, () => {
+        firstLoadedCount++;
+        const pct = Math.min(100, Math.round((firstLoadedCount / priorityInitial.length) * 100));
+        loaderFill.style.width = `${pct}%`;
+        loaderText.textContent = `Loading cover & spreads… ${pct}%`;
+        if (firstLoadedCount >= priorityInitial.length) {
+          loaderEl.classList.add('done');
+          loadAllInBackground();
+        }
+      });
+    });
+
+    // Safety fallback if any image takes unusually long
+    setTimeout(() => loaderEl.classList.add('done'), 4500);
+
+    // --- Render loop ---
+    let prevTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      if (autoPlay) {
+        autoTimer += dt;
+        if (autoTimer > 1.85) {
+          autoTimer = 0;
+          goToSpread(currentK >= NUM_LEAVES ? 0 : currentK + 1);
+        }
+      }
+
+      if (camGoalPos && camGoalTarget) {
+        const k = Math.min(1, dt * 6.5);
+        camera.position.lerp(camGoalPos, k);
+        controls.target.lerp(camGoalTarget, k);
+        if (camera.position.distanceTo(camGoalPos) < 0.01) {
+          camGoalPos = null;
+          camGoalTarget = null;
+        }
+      }
+
+      controls.update();
+      updateBookFrame(dt);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
