@@ -320,7 +320,7 @@
     <div class="card title-card">
       <div class="title-row">
         <h1>Creatures of Myth &amp; Magic</h1>
-        <span class="pill">A5 · 64p · 16 sheets</span>
+        <span class="pill">A5 · 60p · 15 sheets</span>
       </div>
       <div class="spread-meta" id="spread-meta">Loading…</div>
     </div>
@@ -347,7 +347,7 @@
     <button id="btn-first" title="Front cover (Home)">⟪</button>
     <button id="btn-prev" title="Previous spread (←)">← Prev</button>
     <div class="slider-wrap">
-      <input type="range" id="spread-slider" min="0" max="32" step="1" value="0" aria-label="Book spread" />
+      <input type="range" id="spread-slider" min="0" max="30" step="1" value="0" aria-label="Book spread" />
     </div>
     <div class="page-counter" id="page-counter">Cover</div>
     <button id="btn-next" class="primary" title="Next spread (→ / Space)">Next →</button>
@@ -359,18 +359,17 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/OrbitControls.js';
 
-    // --- Exact 64-page A5 saddle-stitched booklet layout ---
-    const TOTAL_PAGES = 64;
-    const NUM_LEAVES = TOTAL_PAGES / 2; // 32 physical half-sheet leaves (16 folded A4 sheets)
-    const NUM_SHEETS = TOTAL_PAGES / 4; // 16 folded A4 sheets
+    // --- Exact 60-page A5 saddle-stitched booklet layout (strict alphabetical order, no blank pages) ---
+    const TOTAL_PAGES = 60;
+    const NUM_LEAVES = TOTAL_PAGES / 2; // 30 physical half-sheet leaves (15 folded A4 sheets)
+    const NUM_SHEETS = TOTAL_PAGES / 4; // 15 folded A4 sheets
 
-    // Exact source label for every page p01..p64
+    // Exact source label for every page p01..p60
     const PAGE_LABELS = [
       null,
       '1.png — Front Cover',
       '2.png — Fantasy Character (1/2)',
       '3.png — Draw Character Frame (2/2)',
-      'Blank — Chapter break before Dragons',
       'Dragon1.png — Dragon Cover',
       'Dragon2.png — Dragon Facts (1/2)',
       'Dragon3.png — Dragon Facts (2/2)',
@@ -388,22 +387,20 @@
       'Fairy3.png — Pixie Jar (2/2)',
       'Fairy4.png — Fairy in a Can Puzzle',
       'Fairy5.png — Sprite Crossing Riddle',
-      'Fariy6.png — Optical Illusions (1/2)',
       'Fairy7.png — Optical Illusions (2/2)',
-      'Blank — Chapter break before Gnomes',
+      'Fariy6.png — Optical Illusions (1/2)',
       'Gnome1.png — Gnome Cover',
       'Gnome2.png — Gnome Comic (1/2)',
       'Gnome3.png — Gnome Comic (2/2)',
       'Gnome4.png — Hangin’ with Gnomies',
+      'Grffin3.png — Monster Grid (2/2)',
       'Griffin1.png — Griffin Cover',
       'Griffin2.png — Griffin Facts',
-      'Blank — Before center spread',
       'Griffin4.png — Monster Parts (1/2)',
-      'Grffin3.png — Monster Grid (2/2)',
       'Kraken1.png — Kraken Cover',
       'Kraken2.png — Kraken Word Search',
-      'Krakin3.png — Whirlpool Maze',
       'Kraken4.png — Kraken Attack',
+      'Krakin3.png — Whirlpool Maze',
       'Leap1.png — Leprechaun Facts',
       'Leap2.png — Leprechaun Math',
       'Leap3.png — Creature Chart (1/2)',
@@ -414,7 +411,6 @@
       'Mermaid4.png — Harpy & Siren Facts',
       'Phoenix1.png — Phoenix Cover',
       'Phoenix2.png — Phoenix Facts',
-      'Blank — Chapter break before Trolls',
       'Troll1.png — Troll Cover',
       'Troll2.png — Troll Riddles (1/2)',
       'Troll3.png — Troll Riddles (2/2)',
@@ -433,51 +429,41 @@
       'ZEnd5.png — Quest Certificate (Back Cover)',
     ];
 
-    const BLANK_PAGES = new Set([4, 24, 31, 48]);
+    const BLANK_PAGES = new Set();
 
-    // All 12 two-page spreads (mapped to spread index K = evenPage / 2)
+    // Facing two-page spreads (and centerfold) in strict alphabetical 60-page order
     const TWO_PAGE_SPREADS = new Map([
-      [1, 'Spread 1/12 · Character Creator'],
-      [3, 'Spread 2/12 · Dragon Facts'],
-      [7, 'Spread 3/12 · Elves'],
-      [9, 'Spread 4/12 · Fairy vs Pixie'],
-      [11, 'Spread 5/12 · Optical Illusions'],
-      [13, 'Spread 6/12 · Gnome Comic'],
-      [16, 'CENTERFOLD · Spread 7/12 · Mix-Up Monster'],
-      [20, 'Spread 8/12 · Leprechaun Chart'],
-      [25, 'Spread 9/12 · Troll Riddles'],
-      [27, 'Spread 10/12 · Unicorn Facts'],
-      [30, 'Spread 11/12 · Class Yearbook'],
-      [31, 'Spread 12/12 · Forest Seek & Find'],
+      [1, 'Facing spread · Character Creator'],
+      [12, 'Facing spread · Gnome Comic'],
+      [15, 'CENTERFOLD · Staples sit on this crease'],
+      [23, 'Facing spread · Troll Riddles'],
+      [25, 'Facing spread · Unicorn Facts'],
+      [28, 'Facing spread · Class Yearbook'],
+      [29, 'Facing spread · Forest Seek & Find'],
     ]);
 
     const JUMP_TARGETS = [
       { label: 'Cover (p1)', k: 0 },
       { label: '★ p2–3 · Character Creator (1/2–2/2)', k: 1 },
-      { label: 'Dragons (p5) · after blank p4', k: 2 },
-      { label: '★ p6–7 · Dragon Facts (1/2–2/2)', k: 3 },
-      { label: 'Elves (p13)', k: 6 },
-      { label: '★ p14–15 · Elf Spread (1/2–2/2)', k: 7 },
-      { label: 'Fairies (p17)', k: 8 },
-      { label: '★ p18–19 · Fairy vs Pixie (1/2–2/2)', k: 9 },
-      { label: '★ p22–23 · Optical Illusions (1/2–2/2)', k: 11 },
-      { label: 'Gnomes (p25) · after blank p24', k: 12 },
-      { label: '★ p26–27 · Gnome Comic (1/2–2/2)', k: 13 },
-      { label: 'Griffins (p29)', k: 14 },
-      { label: '★ p32–33 · CENTERFOLD Monsters', k: 16 },
-      { label: 'Kraken (p34–37)', k: 17 },
-      { label: 'Leprechaun (p38–39)', k: 19 },
-      { label: '★ p40–41 · Logic Chart (1/2–2/2)', k: 20 },
-      { label: 'Mermaids (p42–45)', k: 21 },
-      { label: 'Phoenix (p46–47)', k: 23 },
-      { label: 'Trolls (p49) · after blank p48', k: 24 },
-      { label: '★ p50–51 · Troll Riddles (1/2–2/2)', k: 25 },
-      { label: 'Unicorns (p53)', k: 26 },
-      { label: '★ p54–55 · Unicorn Facts (1/2–2/2)', k: 27 },
-      { label: 'Werewolf (p58–59)', k: 29 },
-      { label: '★ p60–61 · Class Yearbook (1/2–2/2)', k: 30 },
-      { label: '★ p62–63 · Forest Seek & Find', k: 31 },
-      { label: 'Back Cover (p64)', k: 32 },
+      { label: 'Dragons (p4–11)', k: 2 },
+      { label: 'Elves (p12–15)', k: 6 },
+      { label: 'Fairies (p16–22)', k: 8 },
+      { label: 'Gnomes (p23)', k: 11 },
+      { label: '★ p24–25 · Gnome Comic (1/2–2/2)', k: 12 },
+      { label: 'Griffins (p27–30)', k: 13 },
+      { label: '★ p30–31 · CENTERFOLD (Griffin4 | Kraken1)', k: 15 },
+      { label: 'Kraken (p31–34)', k: 16 },
+      { label: 'Leprechaun (p35–38)', k: 17 },
+      { label: 'Mermaids (p39–42)', k: 19 },
+      { label: 'Phoenix (p43–44)', k: 21 },
+      { label: 'Trolls (p45)', k: 22 },
+      { label: '★ p46–47 · Troll Riddles (1/2–2/2)', k: 23 },
+      { label: 'Unicorns (p49)', k: 24 },
+      { label: '★ p50–51 · Unicorn Facts (1/2–2/2)', k: 25 },
+      { label: 'Werewolf (p54–55)', k: 27 },
+      { label: '★ p56–57 · Class Yearbook (1/2–2/2)', k: 28 },
+      { label: '★ p58–59 · Forest Seek & Find', k: 29 },
+      { label: 'Back Cover (p60)', k: 30 },
     ];
 
     // Map booklet page (1..64) -> physical A4 imposed sheet & side
@@ -676,11 +662,11 @@
     const innerStaples = [];
 
     for (const sz of staplePositionsZ) {
-      // Inner staple legs visible on centerfold (p32 | p33)
+      // Inner staple legs visible on centerfold (p30 | p31)
       const inGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.24, 10);
       inGeo.rotateX(Math.PI / 2);
       const inMesh = new THREE.Mesh(inGeo, stapleMat);
-      inMesh.position.set(0, 16 * LEAF_THICK + 0.006, sz);
+      inMesh.position.set(0, NUM_SHEETS * LEAF_THICK + 0.006, sz);
       bookGroup.add(inMesh);
       innerStaples.push(inMesh);
 
@@ -854,7 +840,7 @@
     }
 
     let firstLoadedCount = 0;
-    const priorityInitial = [1, 2, 3, 62, 63, 64];
+    const priorityInitial = [1, 2, 3, 58, 59, 60];
 
     function loadPage(pnum, onDone) {
       if (pnum < 1 || pnum > TOTAL_PAGES) { if (onDone) onDone(); return; }
@@ -979,7 +965,7 @@
 
         const u = s / SEG_X;
         // Realistic soft gutter ambient occlusion right near the spine fold (reduced on centerfold!)
-        const isCenter = (i === 15 || i === 16);
+        const isCenter = (i === NUM_SHEETS - 1 || i === NUM_SHEETS);
         const gutterStrength = (isCenter ? 0.08 : 0.17) * openFactor * (1 - liftArc * 0.65);
         const ao = 1.0 - gutterStrength * Math.exp(-u * 10.5);
         shade[s] = ao;
@@ -1095,17 +1081,17 @@
           <div class="insp-row"><span>Visible</span><code>p01 (Front Cover)</code></div>
           <div class="insp-row"><span>A4 sheet</span><code>${s1.file} (${s1.pos})</code></div>
           <div class="insp-row"><span>Behind cover</span><code>p02 (01_back, Left)</code></div>
-          <div class="insp-row"><span>Total book</span><code>64p · 16 A4 sheets</code></div>
+          <div class="insp-row"><span>Total book</span><code>60p · 15 A4 sheets</code></div>
           <div class="insp-note">Click the right page or press Next → to open the booklet.</div>
         `;
       } else if (currentK === NUM_LEAVES) {
-        pageCounterEl.textContent = 'Back (p64)';
-        spreadMetaEl.innerHTML = '<strong>Back Cover</strong> · ZEnd5.png (p64)';
-        const s64 = getSheetInfo(64);
+        pageCounterEl.textContent = 'Back (p60)';
+        spreadMetaEl.innerHTML = '<strong>Back Cover</strong> · ZEnd5.png (p60)';
+        const s60 = getSheetInfo(60);
         inspBodyEl.innerHTML = `
-          <div class="insp-row"><span>Visible</span><code>p64 (Back Cover)</code></div>
-          <div class="insp-row"><span>A4 sheet</span><code>${s64.file} (${s64.pos})</code></div>
-          <div class="insp-row"><span>Behind cover</span><code>p63 (01_back, Right)</code></div>
+          <div class="insp-row"><span>Visible</span><code>p60 (Back Cover)</code></div>
+          <div class="insp-row"><span>A4 sheet</span><code>${s60.file} (${s60.pos})</code></div>
+          <div class="insp-row"><span>Behind cover</span><code>p59 (01_back, Right)</code></div>
           <div class="insp-row"><span>Note</span><code>Says “check answers”</code></div>
           <div class="insp-note">Same outermost sheet (01_front) as the front cover!</div>
         `;
@@ -1122,10 +1108,10 @@
         inspBodyEl.innerHTML = `
           <div class="insp-row"><span>Left (p${String(lp).padStart(2, '0')})</span><code>${sL.file}</code></div>
           <div class="insp-row"><span>Right (p${String(rp).padStart(2, '0')})</span><code>${sR.file}</code></div>
-          <div class="insp-row"><span>Spread</span><code>${currentK} / 31</code></div>
+          <div class="insp-row"><span>Spread</span><code>${currentK} / ${NUM_LEAVES - 1}</code></div>
           <div class="insp-row"><span>Left file</span><code>${PAGE_LABELS[lp].split(' — ')[0]}</code></div>
           <div class="insp-row"><span>Right file</span><code>${PAGE_LABELS[rp].split(' — ')[0]}</code></div>
-          ${badge ? `<div class="insp-note">✓ ${badge}${currentK === 16 ? ' — Staples sit right on this crease!' : ''}</div>` : ''}
+          ${badge ? `<div class="insp-note">✓ ${badge}</div>` : ''}
         `;
       }
 
@@ -1315,10 +1301,10 @@
       leftForeEdge.position.set(-PAGE_W, lH * 0.5, 0);
 
       // Show inner staples cleanly right on the centerfold crease!
-      const centerVis = Math.max(0, 1 - Math.abs(smoothK - 16) * 1.4);
+      const centerVis = Math.max(0, 1 - Math.abs(smoothK - NUM_SHEETS) * 1.4);
       for (const sm of innerStaples) {
         sm.visible = centerVis > 0.05;
-        sm.position.y = 15 * LEAF_THICK + 0.012;
+        sm.position.y = (NUM_SHEETS - 1) * LEAF_THICK + 0.012;
       }
 
       // Hide curved spine bridge when looking straight onto center spread inside

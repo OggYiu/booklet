@@ -1,15 +1,14 @@
 # Creatures of Myth & Magic — 3D A5 Booklet Preview
 
-Interactive 3D HTML flipbook preview of the **64-page A5 saddle-stitched booklet** (`148 × 210 mm`, 16 folded A4 sheets) built with [Three.js](https://threejs.org/) (bundled locally in `vendor/`, zero CDN dependencies).
+Interactive 3D HTML flipbook preview of the **60-page A5 saddle-stitched booklet** (`148 × 210 mm`, 15 folded A4 sheets, **strict alphabetical order of `print/`, no blank pages**) built with [Three.js](https://threejs.org/) (bundled locally in `vendor/`, zero CDN dependencies).
 
 ## Features
-- Realistic curved double-sided page flips with subtle paper stack thickness, gutter shading, and wire saddle-stitch staples at the centerfold (`p32–p33`).
+- Realistic curved double-sided page flips with subtle paper stack thickness, gutter shading, and wire saddle-stitch staples at the centerfold (`p30–p31`: `Griffin4.png | Kraken1.png`).
 - Click the left/right page to flip, drag outside the book to orbit in 3D, scroll to zoom, or use `←` / `→` / `Space` / `Home` / `End` keys.
 - Camera presets: **Read**, **Top**, **Spine**, and **3D** (`1`–`4` keys), plus **Auto** flip tour and **Desk / Studio** lighting toggle.
-- Built-in **Print Sheet Inspector** showing the exact physical A4 imposed sheet (`01_front.png`–`16_back.png`) for every visible page so you can double-check before printing.
-- Jump menu for all chapters and all 12 verified two-page spreads.
+- Built-in **Print Sheet Inspector** showing the exact physical A4 imposed sheet (`01_front.png`–`15_back.png`) for every visible page.
 
 ## Files
 - `index.html` — self-contained 3D viewer app
-- `pages/p01.webp`–`p64.webp` — web-optimized grayscale A5 page textures (`1119 × 1588 px`)
+- `pages/p01.webp`–`p60.webp` — web-optimized grayscale A5 page textures (`1119 × 1588 px`)
 - `vendor/` — bundled `three@0.170.0` (`three.module.min.js`, `OrbitControls.js`, `THREE_LICENSE`)
