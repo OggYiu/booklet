@@ -1,6 +1,6 @@
 # Creatures of Myth & Magic — 3D A5 Booklet Preview
 
-Interactive 3D HTML flipbook preview of the **64-page A5 saddle-stitched booklet** (`148 × 210 mm`, 16 folded A4 sheets: alphabetical order of `print/`, blank page at `p12` before `Elf1.png`, and 3 trailing blanks at `p62–p64` to reach a multiple of 4) built with [Three.js](https://threejs.org/) (bundled locally in `vendor/`, zero CDN dependencies).
+Interactive 3D HTML flipbook preview of the **64-page A5 saddle-stitched booklet** (`148 × 210 mm`, 16 folded A4 sheets: alphabetical order of `print/` with blank `p9` after `Dragon5.png`, custom `p28–p31` Griffin order with `p30–p31` facing Mix-Up Monster spread, and 3 trailing blanks `p62–p64`) built with [Three.js](https://threejs.org/) (bundled locally in `vendor/`, zero CDN dependencies).
 
 ## Features
 - Realistic curved double-sided page flips with subtle paper stack thickness, gutter shading, and wire saddle-stitch staples at the centerfold (`p32–p33`: `Kraken1.png | Kraken2.png`).

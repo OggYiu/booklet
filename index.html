@@ -359,7 +359,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/OrbitControls.js';
 
-    // --- Exact 64-page A5 saddle-stitched booklet layout (alphabetical + blank p12 + padding p62-p64) ---
+    // --- Exact 64-page A5 saddle-stitched booklet layout (alphabetical + blank p9 + p28-p31 Griffin + padding p62-p64) ---
     const TOTAL_PAGES = 64;
     const NUM_LEAVES = TOTAL_PAGES / 2; // 32 physical half-sheet leaves (16 folded A4 sheets)
     const NUM_SHEETS = TOTAL_PAGES / 4; // 16 folded A4 sheets
@@ -375,10 +375,10 @@
       'Dragon3.png — Dragon Facts (2/2)',
       'Dragon4.png — Marshmallow Path',
       'Dragon5.png — How to Draw a Dragon',
+      'Blank — After Dragon5.png',
       'Dragon6.png — Dragon Gold Math',
       'Dragon7.png — Dragon Dot-to-Dot',
       'Dragon8.png — Basilisk Maze',
-      'Blank — Before Elf1.png',
       'Elf1.png — Elf Cover',
       'Elf2.png — Elf Comparison (1/2)',
       'Elf3.png — Real Elf? (2/2)',
@@ -433,7 +433,7 @@
       'Blank — Trailing padding (3/3, Back Cover)',
     ];
 
-    const BLANK_PAGES = new Set([12, 62, 63, 64]);
+    const BLANK_PAGES = new Set([9, 62, 63, 64]);
 
     // Facing two-page spreads (and centerfold) in current 64-page order
     const TWO_PAGE_SPREADS = new Map([
@@ -448,8 +448,8 @@
     const JUMP_TARGETS = [
       { label: 'Cover (p1)', k: 0 },
       { label: '★ p2–3 · Character Creator (1/2–2/2)', k: 1 },
-      { label: 'Dragons (p4–11)', k: 2 },
-      { label: 'Blank (p12) | Elves (p13)', k: 6 },
+      { label: 'Dragons (p4–8) | Blank (p9)', k: 2 },
+      { label: 'Dragons cont. (p10–12) | Elves (p13)', k: 6 },
       { label: '★ p14–15 · Elf Spread (1/2–2/2)', k: 7 },
       { label: 'Fairies (p17)', k: 8 },
       { label: '★ p18–19 · Fairy vs Pixie (1/2–2/2)', k: 9 },
@@ -945,14 +945,20 @@
         // Local slope angle along page width
         const lag = curlAmp * Math.pow(u, 0.82);
         const theta = baseAngle - lag * Math.sin(u * Math.PI * 0.88);
-        // Subtle open-book arch that peaks near u ~ 0.16 and eases back down near fore-edge
-        const archWave = Math.cos(u * Math.PI * 2.0) * 0.55 * (1 - u) * archAmp * 6.0;
         const dx = Math.cos(theta) * dr;
-        const dy = Math.sin(theta) * dr + archWave * dr * (t < 0.5 ? 1 : -1) * (1 - liftArc);
+        const dy = Math.sin(theta) * dr;
         cx += dx;
         cy += dy;
         ptsX[s] = cx;
         ptsY[s] = Math.max(0.0, cy);
+      }
+
+      // Add strictly non-negative open-book arch (higher on top leaves, smaller underneath)
+      // so resting pages NEVER dip into or clip through pages below them!
+      for (let s = 0; s <= SEG_X; s++) {
+        const u = s / SEG_X;
+        const gentleArch = archAmp * Math.sin(u * Math.PI) * (1.0 - 0.45 * u) * (1.0 - liftArc);
+        ptsY[s] += gentleArch;
       }
 
       // Compute smooth normals & gutter shading along the profile
