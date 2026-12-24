@@ -320,7 +320,7 @@
     <div class="card title-card">
       <div class="title-row">
         <h1>Creatures of Myth &amp; Magic</h1>
-        <span class="pill">A5 · 60p · 15 sheets</span>
+        <span class="pill">A5 · 64p · 16 sheets</span>
       </div>
       <div class="spread-meta" id="spread-meta">Loading…</div>
     </div>
@@ -347,7 +347,7 @@
     <button id="btn-first" title="Front cover (Home)">⟪</button>
     <button id="btn-prev" title="Previous spread (←)">← Prev</button>
     <div class="slider-wrap">
-      <input type="range" id="spread-slider" min="0" max="30" step="1" value="0" aria-label="Book spread" />
+      <input type="range" id="spread-slider" min="0" max="32" step="1" value="0" aria-label="Book spread" />
     </div>
     <div class="page-counter" id="page-counter">Cover</div>
     <button id="btn-next" class="primary" title="Next spread (→ / Space)">Next →</button>
@@ -359,12 +359,12 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/OrbitControls.js';
 
-    // --- Exact 60-page A5 saddle-stitched booklet layout (strict alphabetical order, no blank pages) ---
-    const TOTAL_PAGES = 60;
-    const NUM_LEAVES = TOTAL_PAGES / 2; // 30 physical half-sheet leaves (15 folded A4 sheets)
-    const NUM_SHEETS = TOTAL_PAGES / 4; // 15 folded A4 sheets
+    // --- Exact 64-page A5 saddle-stitched booklet layout (alphabetical + blank p12 + padding p62-p64) ---
+    const TOTAL_PAGES = 64;
+    const NUM_LEAVES = TOTAL_PAGES / 2; // 32 physical half-sheet leaves (16 folded A4 sheets)
+    const NUM_SHEETS = TOTAL_PAGES / 4; // 16 folded A4 sheets
 
-    // Exact source label for every page p01..p60
+    // Exact source label for every page p01..p64
     const PAGE_LABELS = [
       null,
       '1.png — Front Cover',
@@ -378,6 +378,7 @@
       'Dragon6.png — Dragon Gold Math',
       'Dragon7.png — Dragon Dot-to-Dot',
       'Dragon8.png — Basilisk Maze',
+      'Blank — Before Elf1.png',
       'Elf1.png — Elf Cover',
       'Elf2.png — Elf Comparison (1/2)',
       'Elf3.png — Real Elf? (2/2)',
@@ -426,44 +427,44 @@
       'ZEnd2.png — Yearbook Portraits (2/2)',
       'ZEnd3.png — Forest Seek & Find (1/2)',
       'ZEnd4.png — Forest Seek & Find (2/2)',
-      'ZEnd5.png — Quest Certificate (Back Cover)',
+      'ZEnd5.png — Quest Certificate',
+      'Blank — Trailing padding (1/3)',
+      'Blank — Trailing padding (2/3)',
+      'Blank — Trailing padding (3/3, Back Cover)',
     ];
 
-    const BLANK_PAGES = new Set();
+    const BLANK_PAGES = new Set([12, 62, 63, 64]);
 
-    // Facing two-page spreads (and centerfold) in strict alphabetical 60-page order
+    // Facing two-page spreads (and centerfold) in current 64-page order
     const TWO_PAGE_SPREADS = new Map([
       [1, 'Facing spread · Character Creator'],
-      [12, 'Facing spread · Gnome Comic'],
-      [15, 'CENTERFOLD · Staples sit on this crease'],
-      [23, 'Facing spread · Troll Riddles'],
-      [25, 'Facing spread · Unicorn Facts'],
-      [28, 'Facing spread · Class Yearbook'],
-      [29, 'Facing spread · Forest Seek & Find'],
+      [7, 'Facing spread · Elves'],
+      [9, 'Facing spread · Fairy vs Pixie'],
+      [16, 'CENTERFOLD · Staples sit on this crease'],
+      [19, 'Facing spread · Leprechaun Chart'],
     ]);
 
     const JUMP_TARGETS = [
       { label: 'Cover (p1)', k: 0 },
       { label: '★ p2–3 · Character Creator (1/2–2/2)', k: 1 },
       { label: 'Dragons (p4–11)', k: 2 },
-      { label: 'Elves (p12–15)', k: 6 },
-      { label: 'Fairies (p16–22)', k: 8 },
-      { label: 'Gnomes (p23)', k: 11 },
-      { label: '★ p24–25 · Gnome Comic (1/2–2/2)', k: 12 },
-      { label: 'Griffins (p27–30)', k: 13 },
-      { label: '★ p30–31 · CENTERFOLD (Griffin4 | Kraken1)', k: 15 },
-      { label: 'Kraken (p31–34)', k: 16 },
-      { label: 'Leprechaun (p35–38)', k: 17 },
-      { label: 'Mermaids (p39–42)', k: 19 },
-      { label: 'Phoenix (p43–44)', k: 21 },
-      { label: 'Trolls (p45)', k: 22 },
-      { label: '★ p46–47 · Troll Riddles (1/2–2/2)', k: 23 },
-      { label: 'Unicorns (p49)', k: 24 },
-      { label: '★ p50–51 · Unicorn Facts (1/2–2/2)', k: 25 },
-      { label: 'Werewolf (p54–55)', k: 27 },
-      { label: '★ p56–57 · Class Yearbook (1/2–2/2)', k: 28 },
-      { label: '★ p58–59 · Forest Seek & Find', k: 29 },
-      { label: 'Back Cover (p60)', k: 30 },
+      { label: 'Blank (p12) | Elves (p13)', k: 6 },
+      { label: '★ p14–15 · Elf Spread (1/2–2/2)', k: 7 },
+      { label: 'Fairies (p17)', k: 8 },
+      { label: '★ p18–19 · Fairy vs Pixie (1/2–2/2)', k: 9 },
+      { label: 'Gnomes (p24–27)', k: 12 },
+      { label: 'Griffins (p28–31)', k: 14 },
+      { label: '★ p32–33 · CENTERFOLD (Kraken1 | Kraken2)', k: 16 },
+      { label: 'Leprechaun (p36–37)', k: 18 },
+      { label: '★ p38–39 · Logic Chart (1/2–2/2)', k: 19 },
+      { label: 'Mermaids (p40–43)', k: 20 },
+      { label: 'Phoenix (p44–45)', k: 22 },
+      { label: 'Trolls (p46–49)', k: 23 },
+      { label: 'Unicorns (p50–54)', k: 25 },
+      { label: 'Werewolf (p55–56)', k: 27 },
+      { label: 'ZEnd / Yearbook & Forest (p57–60)', k: 28 },
+      { label: 'Certificate (p61) | Blank (p62)', k: 30 },
+      { label: 'Back Cover — Blank (p64)', k: 32 },
     ];
 
     // Map booklet page (1..64) -> physical A4 imposed sheet & side
@@ -487,7 +488,7 @@
     const SEG_X = 24;          // Smooth bend along width
     const SEG_Z = 4;
     const LEAF_THICK = 0.0022; // 32 leaves => ~0.070 total stack (authentic slightly lofty 16-sheet A4 booklet)
-    const LAYER_EPS = 0.00045; // Prevents front/back z-fighting inside each leaf
+    const LAYER_EPS = 0.0009;  // Prevents front/back z-fighting inside each leaf
     const SPINE_ARCH_H = 0.036;
 
     // --- Renderer / Scene / Camera ---
@@ -840,7 +841,7 @@
     }
 
     let firstLoadedCount = 0;
-    const priorityInitial = [1, 2, 3, 58, 59, 60];
+    const priorityInitial = [1, 2, 3, 61, 62, 63, 64];
 
     function loadPage(pnum, onDone) {
       if (pnum < 1 || pnum > TOTAL_PAGES) { if (onDone) onDone(); return; }
@@ -1081,19 +1082,18 @@
           <div class="insp-row"><span>Visible</span><code>p01 (Front Cover)</code></div>
           <div class="insp-row"><span>A4 sheet</span><code>${s1.file} (${s1.pos})</code></div>
           <div class="insp-row"><span>Behind cover</span><code>p02 (01_back, Left)</code></div>
-          <div class="insp-row"><span>Total book</span><code>60p · 15 A4 sheets</code></div>
+          <div class="insp-row"><span>Total book</span><code>64p · 16 A4 sheets</code></div>
           <div class="insp-note">Click the right page or press Next → to open the booklet.</div>
         `;
       } else if (currentK === NUM_LEAVES) {
-        pageCounterEl.textContent = 'Back (p60)';
-        spreadMetaEl.innerHTML = '<strong>Back Cover</strong> · ZEnd5.png (p60)';
-        const s60 = getSheetInfo(60);
+        pageCounterEl.textContent = 'Back (p64)';
+        spreadMetaEl.innerHTML = '<strong>Back Cover</strong> · Blank padding (p64)';
+        const s64 = getSheetInfo(64);
         inspBodyEl.innerHTML = `
-          <div class="insp-row"><span>Visible</span><code>p60 (Back Cover)</code></div>
-          <div class="insp-row"><span>A4 sheet</span><code>${s60.file} (${s60.pos})</code></div>
-          <div class="insp-row"><span>Behind cover</span><code>p59 (01_back, Right)</code></div>
-          <div class="insp-row"><span>Note</span><code>Says “check answers”</code></div>
-          <div class="insp-note">Same outermost sheet (01_front) as the front cover!</div>
+          <div class="insp-row"><span>Visible</span><code>p64 (Blank Back)</code></div>
+          <div class="insp-row"><span>A4 sheet</span><code>${s64.file} (${s64.pos})</code></div>
+          <div class="insp-row"><span>Behind cover</span><code>p63 (01_back, Right)</code></div>
+          <div class="insp-note">Trailing blank padding (p62–p64) for 16 folded A4 sheets.</div>
         `;
       } else {
         const lp = currentK * 2;

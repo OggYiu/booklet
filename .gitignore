@@ -1,5 +1,6 @@
 # Keep heavy print assets & local source files out of the web repo
 print/
+input/
 imposed_a4_sheets/
 *.pdf
 .DS_Store
